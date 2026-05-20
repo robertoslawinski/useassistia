@@ -1,7 +1,15 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { logger } from "../utils/logger.js";
 
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+let client;
+
+const getClient = async () => {
+  if (!process.env.ANTHROPIC_API_KEY) return null;
+  if (!client) {
+    const { default: Anthropic } = await import("@anthropic-ai/sdk");
+    client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+  }
+  return client;
+};
 
 const model = () => process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest";
 
@@ -25,7 +33,10 @@ export const generateAssistantReply = async ({ profile, client: lead, conversati
     "Do not give legal, medical, psychological, or financial advice. If the profession is regulated, collect context and say the professional will review.";
 
   try {
-    const response = await client.messages.create({
+    const anthropic = await getClient();
+    if (!anthropic) return fallbackReply(language);
+
+    const response = await anthropic.messages.create({
       model: model(),
       max_tokens: 140,
       temperature: 0.4,
@@ -53,7 +64,10 @@ export const generateAssistantReply = async ({ profile, client: lead, conversati
 
 export const classifyClientIntent = async ({ message, profile }) => {
   try {
-    const response = await client.messages.create({
+    const anthropic = await getClient();
+    if (!anthropic) return heuristicIntent(message);
+
+    const response = await anthropic.messages.create({
       model: model(),
       max_tokens: 40,
       temperature: 0,
