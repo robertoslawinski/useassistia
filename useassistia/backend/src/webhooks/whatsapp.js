@@ -74,18 +74,22 @@ const processPayload = async (payload) => {
   }
 };
 
+const normalizePhone = (phone = "") => String(phone || "").replace(/\D/g, "");
+
 const resolveProfile = async (displayPhone) => {
   if (process.env.DEFAULT_PROFILE_ID) {
     const { data } = await supabaseAdmin.from("profiles").select("*").eq("id", process.env.DEFAULT_PROFILE_ID).maybeSingle();
     if (data) return data;
   }
 
-  const normalizedDisplayPhone = displayPhone?.replace(/\D/g, "");
-  const query = supabaseAdmin.from("profiles").select("*").eq("onboarding_completed", true).limit(1);
-  const { data } = normalizedDisplayPhone
-    ? await query.or(`whatsapp_number.eq.${normalizedDisplayPhone},whatsapp_number.eq.+${normalizedDisplayPhone}`)
-    : await query;
-  return data?.[0] || null;
+  const normalizedDisplayPhone = normalizePhone(displayPhone);
+  const { data, error } = await supabaseAdmin.from("profiles").select("*").eq("onboarding_completed", true);
+  if (error) throw error;
+
+  if (!normalizedDisplayPhone) return data?.[0] || null;
+
+  // Normaliza em JS para aceitar números salvos com espaços, +, parênteses ou hífens.
+  return (data || []).find((profile) => normalizePhone(profile.whatsapp_number) === normalizedDisplayPhone) || data?.[0] || null;
 };
 
 const messageContent = (incoming) => {
