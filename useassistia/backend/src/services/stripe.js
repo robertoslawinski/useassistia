@@ -1,7 +1,9 @@
 import Stripe from "stripe";
 
+const hasStripeSecret = () => process.env.STRIPE_SECRET_KEY?.startsWith("sk_");
+
 // Em desenvolvimento, permite iniciar o backend antes de configurar Stripe.
-export const stripe = process.env.STRIPE_SECRET_KEY
+export const stripe = hasStripeSecret()
   ? new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2026-02-25.clover"
     })

@@ -4,7 +4,9 @@ import { supabaseAdmin } from "../services/supabase.js";
 import { logger } from "../utils/logger.js";
 
 export const stripeWebhookRouter = Router();
-const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2026-02-25.clover" }) : null;
+const stripe = process.env.STRIPE_SECRET_KEY?.startsWith("sk_")
+  ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2026-02-25.clover" })
+  : null;
 
 stripeWebhookRouter.post("/webhook/stripe", async (req, res) => {
   if (!stripe || !process.env.STRIPE_WEBHOOK_SECRET) {
